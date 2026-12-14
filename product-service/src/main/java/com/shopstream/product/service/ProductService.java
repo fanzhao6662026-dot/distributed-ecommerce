@@ -1,7 +1,11 @@
 package com.shopstream.product.service;
 
 import com.shopstream.product.entity.Product;
+import com.shopstream.product.event.ProductEvent;
 import com.shopstream.product.repository.ProductRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -9,10 +13,14 @@ import java.util.List;
 @Service
 public class ProductService {
 
-    private final ProductRepository repository;
+    private static final Logger log = LoggerFactory.getLogger(ProductService.class);
 
-    public ProductService(ProductRepository repository) {
+    private final ProductRepository repository;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
+
+    public ProductService(ProductRepository repository, KafkaTemplate<String, Object> kafkaTemplate) {
         this.repository = repository;
+        this.kafkaTemplate = kafkaTemplate;
     }
 
     public List<Product> findAll() {
@@ -26,7 +34,9 @@ public class ProductService {
 
     public Product create(Product product) {
         product.setId(null);
-        return repository.save(product);
+        Product saved = repository.save(product);
+        publish(saved, "ProductCreated");
+        return saved;
     }
 
     public Product update(Long id, Product updated) {
@@ -36,13 +46,27 @@ public class ProductService {
         existing.setCategory(updated.getCategory());
         existing.setPrice(updated.getPrice());
         existing.setStock(updated.getStock());
-        return repository.save(existing);
+        Product saved = repository.save(existing);
+        publish(saved, "ProductUpdated");
+        return saved;
     }
 
     public void delete(Long id) {
-        if (!repository.existsById(id)) {
-            throw new RuntimeException("Product not found: " + id);
-        }
+        Product existing = findById(id);
         repository.deleteById(id);
+        publish(existing, "ProductDeleted");
+    }
+
+    private void publish(Product product, String eventType) {
+        ProductEvent event = new ProductEvent();
+        event.setEventType(eventType);
+        event.setProductId(product.getId());
+        event.setName(product.getName());
+        event.setDescription(product.getDescription());
+        event.setCategory(product.getCategory());
+        event.setPrice(product.getPrice());
+        event.setStock(product.getStock());
+        log.info("Publishing {} for product {}", eventType, product.getId());
+        kafkaTemplate.send("product-events", String.valueOf(product.getId()), event);
     }
 }

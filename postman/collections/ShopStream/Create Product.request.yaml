@@ -1,0 +1,19 @@
+$kind: http-request
+url: http://localhost:8081/products
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Postman Test Phone\",\r
+
+    \  \"description\": \"Smartphone created from Postman\",\r
+
+    \  \"category\": \"phone\",\r
+
+    \  \"price\": 500.0,\r
+
+    \  \"stock\": 10\r
+
+    }"
+order: 1000

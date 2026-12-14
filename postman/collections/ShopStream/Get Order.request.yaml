@@ -1,0 +1,7 @@
+$kind: http-request
+url: http://localhost:8082/orders/7
+method: GET
+body:
+  type: json
+  content: ""
+order: 3000

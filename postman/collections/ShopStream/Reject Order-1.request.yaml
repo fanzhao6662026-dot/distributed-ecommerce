@@ -1,0 +1,22 @@
+$kind: http-request
+name: Reject Order
+url: http://localhost:8082/orders
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"items\": [\r
+
+    \    {\r
+
+    \      \"productId\": 4,\r
+
+    \      \"quantity\": 999\r
+
+    \    }\r
+
+    \  ]\r
+
+    }"
+order: 6000
