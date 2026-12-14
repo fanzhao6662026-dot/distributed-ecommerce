@@ -38,6 +38,18 @@ services:
       timeout: 5s
       retries: 20
 
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    command: ["redis-server", "--requirepass", "redispass"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "redispass", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   mysql-product:
     image: mysql:8.0
     container_name: mysql-product
@@ -80,10 +92,15 @@ services:
       SPRING_DATASOURCE_USERNAME: product_user
       SPRING_DATASOURCE_PASSWORD: product_pass
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redispass
     depends_on:
       mysql-product:
         condition: service_healthy
       kafka:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   order-service:
@@ -127,6 +144,22 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
+
+  cart-service:
+    build: ./cart-service
+    container_name: cart-service
+    ports:
+      - "8085:8085"
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redispass
+      ORDER_SERVICE_URL: http://order-service:8082
+    depends_on:
+      redis:
+        condition: service_healthy
+      order-service:
+        condition: service_started
 
 volumes:
   mysql_product_data:

@@ -6,6 +6,8 @@ import com.shopstream.product.event.InventoryEvent;
 import com.shopstream.product.event.OrderEvent;
 import com.shopstream.product.repository.ProcessedOrderRepository;
 import com.shopstream.product.repository.ProductRepository;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,13 +21,16 @@ public class InventoryService {
     private final ProductRepository productRepository;
     private final ProcessedOrderRepository processedOrderRepository;
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final CacheManager cacheManager;
 
     public InventoryService(ProductRepository productRepository,
                             ProcessedOrderRepository processedOrderRepository,
-                            KafkaTemplate<String, Object> kafkaTemplate) {
+                            KafkaTemplate<String, Object> kafkaTemplate,
+                            CacheManager cacheManager) {
         this.productRepository = productRepository;
         this.processedOrderRepository = processedOrderRepository;
         this.kafkaTemplate = kafkaTemplate;
+        this.cacheManager = cacheManager;
     }
 
     @Transactional
@@ -59,10 +64,14 @@ public class InventoryService {
         out.setOrderId(orderId);
 
         if (enough) {
+            Cache cache = cacheManager.getCache("products");
             for (int i = 0; i < products.size(); i++) {
                 Product product = products.get(i);
                 product.setStock(product.getStock() - event.getItems().get(i).getQuantity());
                 productRepository.save(product);
+                if (cache != null) {
+                    cache.evict(product.getId());
+                }
             }
             processedOrderRepository.save(new ProcessedOrder(orderId, "StockReserved"));
             out.setEventType("StockReserved");

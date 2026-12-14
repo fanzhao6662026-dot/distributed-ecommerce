@@ -5,6 +5,8 @@ import com.shopstream.product.event.ProductEvent;
 import com.shopstream.product.repository.ProductRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
@@ -27,7 +29,9 @@ public class ProductService {
         return repository.findAll();
     }
 
+    @Cacheable(value = "products", key = "#id")
     public Product findById(Long id) {
+        log.info("Loading product {} from database (cache miss)", id);
         return repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found: " + id));
     }
@@ -39,6 +43,7 @@ public class ProductService {
         return saved;
     }
 
+    @CacheEvict(value = "products", key = "#id")
     public Product update(Long id, Product updated) {
         Product existing = findById(id);
         existing.setName(updated.getName());
@@ -51,6 +56,7 @@ public class ProductService {
         return saved;
     }
 
+    @CacheEvict(value = "products", key = "#id")
     public void delete(Long id) {
         Product existing = findById(id);
         repository.deleteById(id);
