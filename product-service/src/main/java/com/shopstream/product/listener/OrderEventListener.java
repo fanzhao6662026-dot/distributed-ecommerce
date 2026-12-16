@@ -14,7 +14,7 @@ public class OrderEventListener {
         this.inventoryService = inventoryService;
     }
 
-    @KafkaListener(topics = "order-events", groupId = "product-service")
+    @KafkaListener(topics = "${app.topics.order-events}", groupId = "product-service")
     public void onOrderEvent(OrderEvent event) {
         inventoryService.handleOrderEvent(event);
     }

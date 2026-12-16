@@ -1,0 +1,9 @@
+server:
+  port: 8084
+
+spring:
+  kafka:
+    consumer:
+      group-id: search-service
+      properties:
+        spring.json.value.default.type: com.shopstream.search.event.ProductEvent

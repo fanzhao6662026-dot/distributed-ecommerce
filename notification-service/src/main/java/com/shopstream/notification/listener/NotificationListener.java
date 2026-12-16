@@ -12,7 +12,7 @@ public class NotificationListener {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationListener.class);
 
-    @KafkaListener(topics = "order-events", groupId = "notification-service",
+    @KafkaListener(topics = "${app.topics.order-events}", groupId = "notification-service",
             properties = {"spring.json.value.default.type=com.shopstream.notification.event.OrderEvent"})
     public void onOrderEvent(OrderEvent event) {
         if (event == null) return;
@@ -23,7 +23,7 @@ public class NotificationListener {
         }
     }
 
-    @KafkaListener(topics = "inventory-events", groupId = "notification-service",
+    @KafkaListener(topics = "${app.topics.inventory-events}", groupId = "notification-service",
             properties = {"spring.json.value.default.type=com.shopstream.notification.event.InventoryEvent"})
     public void onInventoryEvent(InventoryEvent event) {
         if (event == null) return;

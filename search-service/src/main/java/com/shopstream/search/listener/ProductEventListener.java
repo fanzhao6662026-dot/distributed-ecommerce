@@ -19,7 +19,7 @@ public class ProductEventListener {
         this.repository = repository;
     }
 
-    @KafkaListener(topics = "product-events", groupId = "search-service")
+    @KafkaListener(topics = "${app.topics.product-events}", groupId = "search-service")
     public void onProductEvent(ProductEvent event) {
         if (event == null || event.getProductId() == null) {
             return;

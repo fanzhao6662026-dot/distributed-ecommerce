@@ -1,12 +1,10 @@
 package com.shopstream.cart.service;
 
+import com.shopstream.cart.client.OrderClient;
 import com.shopstream.cart.entity.Cart;
 import com.shopstream.cart.entity.CartItem;
 import com.shopstream.cart.repository.CartRepository;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -15,15 +13,11 @@ import java.util.stream.Collectors;
 public class CartService {
 
     private final CartRepository repository;
-    private final RestTemplate restTemplate;
-    private final String orderServiceUrl;
+    private final OrderClient orderClient;
 
-    public CartService(CartRepository repository,
-                       RestTemplate restTemplate,
-                       @Value("${order.service.url}") String orderServiceUrl) {
+    public CartService(CartRepository repository, OrderClient orderClient) {
         this.repository = repository;
-        this.restTemplate = restTemplate;
-        this.orderServiceUrl = orderServiceUrl;
+        this.orderClient = orderClient;
     }
 
     public Cart getCart(String userId) {
@@ -86,7 +80,7 @@ public class CartService {
         Map<String, Object> orderRequest = new LinkedHashMap<>();
         orderRequest.put("items", items);
 
-        Map response = restTemplate.postForObject(orderServiceUrl + "/orders", orderRequest, Map.class);
+        Map<String, Object> response = orderClient.createOrder(orderRequest);
         if (response == null || response.get("id") == null) {
             throw new IllegalStateException("Order service did not return an order");
         }
@@ -101,7 +95,7 @@ public class CartService {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            Map order = restTemplate.getForObject(orderServiceUrl + "/orders/" + orderId, Map.class);
+            Map<String, Object> order = orderClient.getOrder(orderId);
             if (order != null && order.get("status") != null) {
                 status = String.valueOf(order.get("status"));
             }

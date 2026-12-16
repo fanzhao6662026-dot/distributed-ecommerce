@@ -1,5 +1,6 @@
 package com.shopstream.order.service;
 
+import com.shopstream.order.client.ProductClient;
 import com.shopstream.order.controller.CreateOrderRequest;
 import com.shopstream.order.controller.ProductDto;
 import com.shopstream.order.entity.Order;
@@ -10,7 +11,6 @@ import com.shopstream.order.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -19,18 +19,18 @@ import java.util.stream.Collectors;
 public class OrderService {
 
     private final OrderRepository repository;
-    private final RestTemplate restTemplate;
+    private final ProductClient productClient;
     private final KafkaTemplate<String, Object> kafkaTemplate;
-    private final String productServiceUrl;
+
+    @Value("${app.topics.order-events:order-events}")
+    private String orderEventsTopic;
 
     public OrderService(OrderRepository repository,
-                        RestTemplate restTemplate,
-                        KafkaTemplate<String, Object> kafkaTemplate,
-                        @Value("${product.service.url}") String productServiceUrl) {
+                        ProductClient productClient,
+                        KafkaTemplate<String, Object> kafkaTemplate) {
         this.repository = repository;
-        this.restTemplate = restTemplate;
+        this.productClient = productClient;
         this.kafkaTemplate = kafkaTemplate;
-        this.productServiceUrl = productServiceUrl;
     }
 
     public Order createOrder(CreateOrderRequest request) {
@@ -38,10 +38,7 @@ public class OrderService {
         double total = 0.0;
 
         for (CreateOrderRequest.ItemRequest itemReq : request.getItems()) {
-            ProductDto product = restTemplate.getForObject(
-                    productServiceUrl + "/products/" + itemReq.getProductId(),
-                    ProductDto.class
-            );
+            ProductDto product = productClient.getProduct(itemReq.getProductId());
 
             if (product == null || product.getPrice() == null) {
                 throw new RuntimeException("Product not found: " + itemReq.getProductId());
@@ -70,7 +67,7 @@ public class OrderService {
         }).collect(Collectors.toList());
 
         OrderEvent event = OrderEvent.placed(saved.getId(), items);
-        kafkaTemplate.send("order-events", String.valueOf(saved.getId()), event);
+        kafkaTemplate.send(orderEventsTopic, String.valueOf(saved.getId()), event);
 
         return saved;
     }
@@ -105,6 +102,6 @@ public class OrderService {
         OrderEvent event = new OrderEvent();
         event.setEventType(eventType);
         event.setOrderId(orderId);
-        kafkaTemplate.send("order-events", String.valueOf(orderId), event);
+        kafkaTemplate.send(orderEventsTopic, String.valueOf(orderId), event);
     }
 }

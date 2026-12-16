@@ -6,6 +6,7 @@ import com.shopstream.product.event.InventoryEvent;
 import com.shopstream.product.event.OrderEvent;
 import com.shopstream.product.repository.ProcessedOrderRepository;
 import com.shopstream.product.repository.ProductRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -22,6 +23,9 @@ public class InventoryService {
     private final ProcessedOrderRepository processedOrderRepository;
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final CacheManager cacheManager;
+
+    @Value("${app.topics.inventory-events:inventory-events}")
+    private String inventoryEventsTopic;
 
     public InventoryService(ProductRepository productRepository,
                             ProcessedOrderRepository processedOrderRepository,
@@ -81,6 +85,6 @@ public class InventoryService {
             out.setReason("Insufficient stock or unknown product");
         }
 
-        kafkaTemplate.send("inventory-events", String.valueOf(orderId), out);
+        kafkaTemplate.send(inventoryEventsTopic, String.valueOf(orderId), out);
     }
 }
